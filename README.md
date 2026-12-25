@@ -29,8 +29,9 @@ triggers macOS's Local Network prompt; choose Allow. Privileged scans (SYN, OS,
 ARP) are optional: see `brew info nmapui` for the one-time setup that installs
 a validating helper and a sudoers rule for that helper only.
 
-Releases: the `Bump nmapui` workflow (daily, or run it manually with a tag)
-opens a PR with the new archive checksum and regenerated wheel resources
+Releases: attach the archive built by the app's `packaging/homebrew/build_archive.py`
+to a release here named `nmapui-<version>`. The `Bump nmapui` workflow (daily, or
+run it manually with a version) then opens a PR with the new archive checksum and regenerated wheel resources
 (`scripts/bump_nmapui.py`). Pull requests opened by that workflow do not start
 CI automatically; run `brew install --build-from-source` and `brew test` before
 merging.

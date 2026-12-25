@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""Point Formula/nmapui.rb at a TM-NmapUI tag or commit.
+"""Point Formula/nmapui.rb at an NmapUI archive released in this repository.
 
-Downloads the source archive, records its sha256, and regenerates the
-Python wheel resources from the archive's packaging/homebrew/requirements.lock
+The app's own repository is private, so its runtime-only archive (built there
+with packaging/homebrew/build_archive.py) is attached to a release here named
+nmapui-<version>. This records its sha256 and regenerates the Python wheel
+resources from the archive's packaging/homebrew/requirements.lock
 (macOS arm64 / universal wheels for CPython 3.12, else the sdist).
 
-  scripts/bump_nmapui.py --ref v2026.11.2 --version 2026.11.2
+  scripts/bump_nmapui.py --version 2026.12.25
+  scripts/bump_nmapui.py --version 2026.12.25 --archive nmapui-2026.12.25.tar.gz
 """
 import argparse
 import hashlib
@@ -17,7 +20,7 @@ import urllib.request
 from pathlib import Path
 
 FORMULA = Path(__file__).resolve().parents[1] / "Formula" / "nmapui.rb"
-REPO = "https://github.com/techmore/TM-NmapUI"
+RELEASES = "https://github.com/techmore/homebrew-tap/releases/download"
 BUILD_TOOLS = [("setuptools", "80.9.0"), ("wheel", "0.45.1")]
 BEGIN = "  # BEGIN generated resources (scripts/bump_nmapui.py)\n"
 END = "  # END generated resources\n"
@@ -57,12 +60,12 @@ def resources(lock_text):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--ref", required=True, help="tag (refs/tags/...) or 40-char commit")
     parser.add_argument("--version", required=True)
+    parser.add_argument("--archive", type=Path, help="local copy, to prepare the formula before the release is published")
     args = parser.parse_args()
-    ref = args.ref
-    url = f"{REPO}/archive/{ref}.tar.gz" if re.fullmatch(r"[0-9a-f]{40}", ref) else f"{REPO}/archive/refs/tags/{ref}.tar.gz"
-    archive = fetch(url)
+    name = f"nmapui-{args.version}"
+    url = f"{RELEASES}/{name}/{name}.tar.gz"
+    archive = args.archive.read_bytes() if args.archive else fetch(url)
     sha256 = hashlib.sha256(archive).hexdigest()
     with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
         member = next(m for m in tar.getmembers() if m.name.endswith("packaging/homebrew/requirements.lock"))
@@ -70,11 +73,6 @@ def main():
 
     text = FORMULA.read_text()
     text = re.sub(r'^  url "[^"]+"$', f'  url "{url}"', text, count=1, flags=re.M)
-    # Homebrew reads the version from a tag URL and flags an explicit one as
-    # redundant; a commit URL needs it.
-    text = re.sub(r'^  version "[^"]+"\n', "", text, count=1, flags=re.M)
-    if "/archive/refs/tags/" not in url:
-        text = re.sub(r'^(  url "[^"]+"\n)', lambda m: m.group(1) + f'  version "{args.version}"\n', text, count=1, flags=re.M)
     text = re.sub(r'^  sha256 "[0-9a-f]{64}"$', f'  sha256 "{sha256}"', text, count=1, flags=re.M)
     start, end = text.index(BEGIN) + len(BEGIN), text.index(END)
     text = text[:start] + resources(lock_text) + text[end:]

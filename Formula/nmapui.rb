@@ -3,8 +3,8 @@ class Nmapui < Formula
 
   desc "Web UI for Nmap network discovery, service scans and reports"
   homepage "https://techmore.github.io/TM-NMapUI-www/"
-  url "https://github.com/techmore/TM-NmapUI/archive/refs/tags/v2026.11.2.tar.gz"
-  sha256 "47a1e6aec5777bbd4a819d196927577cc5be82f630a617b6dd13a3033929c46f"
+  url "https://github.com/techmore/homebrew-tap/releases/download/nmapui-2026.12.25/nmapui-2026.12.25.tar.gz"
+  sha256 "d2a5c63f021084e56834083db495f84abb0c430a9e28a920ed4eb8c51e8bab1b"
   license "MIT"
 
   depends_on arch: :arm64
